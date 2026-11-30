@@ -1,6 +1,6 @@
 (() => {
-  const keys = ['Strength','Agility','Stamina','Intellect','Spirit','Armor','Healing','SpellPower'];
-  const labels = {Strength:'Сила',Agility:'Ловкость',Stamina:'Выносливость',Intellect:'Интеллект',Spirit:'Дух',Armor:'Броня',Healing:'Лечение',SpellPower:'Урон заклинаний'};
+  const keys = ['Strength','Agility','Stamina','Intellect','Spirit','Armor','Healing','SpellPower','Defense','Attack Power','Hit','Crit','Dodge','Expertise','Mana per 5 sec'];
+  const labels = Object.fromEntries(keys.map(k => [k,k === 'Healing' ? 'Healing Power' : k === 'SpellPower' ? 'Spell Damage' : k]));
   const cache = new Map();
   const getId = link => link?.href.match(/item=(\d+)/)?.[1];
   const modal = document.createElement('dialog');
@@ -31,6 +31,16 @@
     const damage=text.match(/damage done by up to\s+(\d+)/i);
     out.Healing=heal?Number(heal[1]):both?Number(both[1]):0;
     out.SpellPower=damage?Number(damage[1]):both?Number(both[1]):0;
+    const patterns = {
+      Defense: /(?:defense(?: skill)? (?:by\s*|\+)(\d+)|\+(\d+)\s+defense)/i,
+      'Attack Power': /(?:attack power by\s*(\d+)|\+(\d+)\s+attack power)/i,
+      Hit: /(?:chance to hit[^\n]*?by|hit chance by)\s*(\d+(?:\.\d+)?)%/i,
+      Crit: /(?:chance (?:to get |for )?a critical strike[^\n]*?by|critical strike chance by)\s*(\d+(?:\.\d+)?)%/i,
+      Dodge: /(?:chance to dodge[^\n]*?by|dodge chance by)\s*(\d+(?:\.\d+)?)%/i,
+      Expertise: /expertise(?: skill| rating)? by\s*(\d+)/i,
+      'Mana per 5 sec': /(?:restores|restore)\s*(\d+)\s*mana per 5 sec/i
+    };
+    for (const [key,pattern] of Object.entries(patterns)) { const match=text.match(pattern); out[key]=match ? Number.parseFloat(match[1] || match[2]) : 0; }
     return out;
   }
   async function fetchItem(id) {
@@ -47,10 +57,10 @@
   function showDiff(a,b,area) {
     const lines=keys.map(k => [k,a[k]-b[k]]).filter(([,v])=>v!==0);
     area.replaceChildren();
-    const heading=document.createElement('strong'); heading.textContent='Разница базовых характеристик'; area.append(heading);
+    const heading=document.createElement('strong'); heading.textContent='Разница распознанных характеристик'; area.append(heading);
     if (!lines.length) { const p=document.createElement('p'); p.textContent='Разницы в показанных базовых характеристиках нет. Эффекты предметов сравните отдельно.'; area.append(p); return; }
     const list=document.createElement('div'); list.className='gear-diff-list';
-    for(const [key,value] of lines){const span=document.createElement('span');span.className=value>0?'gain':'loss';span.textContent=(value>0?'+':'')+value+' '+labels[key];list.append(span)} area.append(list);
+    for(const [key,value] of lines){const span=document.createElement('span');span.className=value>0?'gain':'loss';span.textContent=(value>0?'+':'')+value+(['Hit','Crit','Dodge'].includes(key)?'%':'')+' '+labels[key];list.append(span)} area.append(list);
   }
   function openComparison(candidate, equipped) {
     const token=++generation; const a=modal.querySelector('[data-side=candidate]'), b=modal.querySelector('[data-side=current]'), diff=modal.querySelector('.gear-diff');
@@ -68,6 +78,13 @@
       if(!candidate || !equipped.length) return;
       const button=document.createElement('button');button.type='button';button.className='compare-button';button.textContent='Сравнить';button.setAttribute('aria-label','Сравнить '+candidate.textContent.trim()+' с надетым');
       button.addEventListener('click',()=>openComparison(candidate,equipped));candidate.closest('td').append(button);
+    });
+  });
+  document.querySelectorAll('[data-compare-item]').forEach(button => {
+    button.addEventListener('click', () => {
+      const candidate=button.closest('tr').querySelector('td:first-child a[href*="item="]');
+      const equipped=document.createElement('a'); equipped.href='https://www.wowhead.com/forever/item='+button.dataset.compareItem; equipped.textContent=button.dataset.compareName;
+      openComparison(candidate,[equipped]);
     });
   });
 })();
