@@ -5,7 +5,7 @@
   const getId = link => link?.href.match(/item=(\d+)/)?.[1];
   const modal = document.createElement('dialog');
   modal.className = 'gear-dialog';
-  modal.innerHTML = '<div class="gear-shell"><div class="gear-dialog-head"><div><span class="gear-kicker">СРАВНЕНИЕ ЭКИПИРОВКИ</span><h2>Предметы рядом</h2></div><button class="gear-close" type="button" aria-label="Закрыть">×</button></div><p class="gear-hint">Базовые данные Wowhead Forever. Чары, случайные свойства и бонусы комплектов в разнице не учитываются.</p><div class="gear-grid"><div class="gear-card" data-side="candidate"></div><div class="gear-card" data-side="current"></div></div><div class="gear-diff" aria-live="polite"></div></div>';
+  modal.innerHTML = '<div class="gear-shell"><div class="gear-dialog-head"><div><span class="gear-kicker">СРАВНЕНИЕ ЭКИПИРОВКИ</span><h2>Предметы рядом</h2></div><button class="gear-close" type="button" aria-label="Закрыть">×</button></div><p class="gear-hint">Базовые данные Wowhead Forever. Чары, случайные свойства и бонусы комплектов в разнице не учитываются. При сравнении двуручного оружия с одноручным отдельно учитывайте off-hand.</p><div class="gear-grid"><div class="gear-card" data-side="candidate"></div><div class="gear-card" data-side="current"></div></div><div class="gear-diff" aria-live="polite"></div></div>';
   document.body.append(modal);
   const close = () => modal.close();
   modal.querySelector('.gear-close').addEventListener('click', close);
@@ -72,7 +72,6 @@
   }
   document.querySelectorAll('section[id] .equipped').forEach(panel => {
     const section=panel.closest('section'), equipped=[...panel.querySelectorAll('a')].filter(getId);
-    if(section.id==='r15') { const note=document.createElement('small'); note.textContent='Для off-hand нужно сравнивать комплект 1H + off-hand с двуручным оружием целиком.'; panel.append(note); return; }
     section.querySelectorAll('tbody tr').forEach(row => {
       const candidate=row.querySelector('td:first-child a[href*="item="]');
       if(!candidate || !equipped.length) return;
